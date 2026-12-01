@@ -3,7 +3,7 @@
 import { motion } from 'framer-motion'
 import Image from 'next/image'
 import Link from 'next/link'
-import { ArrowLeft, ArrowUpRight, Github, ExternalLink } from 'lucide-react'
+import { ArrowLeft, ArrowUpRight, Github, ExternalLink, Lock } from 'lucide-react'
 import type { Project } from '@/lib/projects'
 import AnimatedSection from '@/components/AnimatedSection'
 
@@ -110,6 +110,12 @@ export default function ProjectDetail({ project }: Props) {
                   </a>
                 )}
               </div>
+            )}
+
+            {project.privateRepo && (
+              <p className="inline-flex items-center gap-2 text-sm mt-4" style={{ color: 'var(--text-muted)' }}>
+                <Lock size={14} /> Código-fonte em repositório privado do cliente
+              </p>
             )}
           </div>
 

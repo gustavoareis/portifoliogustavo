@@ -9,11 +9,40 @@ export interface Project {
   description: string
   features: string[]
   links: { github?: string; live?: string; repo?: string }
+  privateRepo?: boolean
   tools: string[]
   gallery: string[]
 }
 
 export const projects: Project[] = [
+  {
+    slug: 'amctn',
+    title: 'AMCTN',
+    tagline: 'Site institucional da Associação dos Moradores do Conjunto Tancredo Neves',
+    category: 'Full Stack · OSC',
+    cover: '/projects/amctn.png',
+    accent: '#1F4FA3',
+    featured: true,
+    description:
+      'Site institucional da AMCTN, organização da sociedade civil que atua desde 1983 no Conjunto Tancredo Neves, em Fortaleza. Reúne a história da associação, seus projetos sociais (Ceará Sem Fome, Residências Inclusivas, Pastoril), editais públicos, notícias e prestação de contas, com um visual acolhedor que conversa com a comunidade atendida. Além do desenvolvimento do site, fiquei responsável pela infraestrutura: configuração da VPS, domínio e todo o processo de deploy em produção.',
+    features: [
+      'Páginas de projetos sociais com destaque para cada área de atuação',
+      'Seção de editais com processos seletivos e documentos em PDF',
+      'Página de transparência para prestação de contas pública',
+      'Feed de notícias integrado ao Instagram da associação',
+      'Canais de contato com WhatsApp, mapa e ouvidoria',
+      'Chamadas para voluntariado e parcerias com empresas',
+      'Configuração da VPS e deploy completo em produção, do servidor ao domínio .ong.br',
+    ],
+    links: {
+      live: 'https://amctn.ong.br/',
+    },
+    privateRepo: true,
+    tools: ['Angular', 'TypeScript', 'SCSS', 'VPS', 'Linux'],
+    gallery: [
+      '/projects/amctn.png',
+    ],
+  },
   {
     slug: 'miwbot',
     title: 'Miwbot',
