@@ -41,7 +41,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="pt-BR" className={`${displayFont.variable} ${sansFont.variable}`} suppressHydrationWarning>
       <body>
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
+        {/* Sem seletor manual: o tema segue o sistema. A storageKey nova ignora escolhas antigas salvas pelo botão removido. */}
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem storageKey="theme-system">
           <div className="grain-overlay" aria-hidden="true" />
           <Navigation />
           <main>{children}</main>

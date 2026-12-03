@@ -6,7 +6,6 @@ import { usePathname } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
 import Logo from './Logo'
-import ThemeToggle from './ThemeToggle'
 import { NAV_LINKS } from '@/lib/site'
 
 export default function Navigation() {
@@ -51,7 +50,6 @@ export default function Navigation() {
           </div>
 
           <div className="flex items-center gap-3">
-            <ThemeToggle />
             <button
               type="button"
               className="md:hidden w-9 h-9 rounded-full flex items-center justify-center text-muted transition-colors hover:text-accent"
