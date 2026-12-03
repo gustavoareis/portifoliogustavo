@@ -22,9 +22,18 @@ const fadeUp: Variants = {
   animate: { opacity: 1, y: 0, transition: { duration: 0.8, ease: EASE_OUT } },
 }
 
-export default function Hero() {
+/** Isolado para que só esta linha renderize a cada letra, e não o Hero inteiro. */
+function TypedLine() {
   const typed = useTypewriter(PHRASES)
+  return (
+    <>
+      {typed}
+      <span className="typewriter-cursor" aria-hidden="true">|</span>
+    </>
+  )
+}
 
+export default function Hero() {
   return (
     <section className="relative min-h-screen flex items-center pt-20 pb-12 md:pt-24 md:pb-16 overflow-hidden">
       <div className="absolute inset-0 hidden md:block" aria-hidden="true">
@@ -45,8 +54,7 @@ export default function Hero() {
             aria-live="polite"
             aria-atomic="true"
           >
-            {typed}
-            <span className="typewriter-cursor" aria-hidden="true">|</span>
+            <TypedLine />
           </motion.p>
 
           <motion.div variants={fadeUp}>
