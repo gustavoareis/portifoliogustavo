@@ -57,20 +57,20 @@ export default function ContactForm() {
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
-        className="p-12 rounded-2xl text-center bg-card border"
+        className="panel py-12 md:py-16 text-center"
         role="status"
       >
         <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-6 bg-accent">
-          <Send size={24} color="#F7F4EF" />
+          <Send size={24} className="text-background" />
         </div>
-        <h2 className="font-display text-3xl mb-3">Mensagem enviada!</h2>
+        <h2 className="text-subheading mb-3">Mensagem enviada!</h2>
         <p className="text-base text-muted">Obrigado pelo contato. Retorno em breve.</p>
       </motion.div>
     )
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-6">
       {/* Honeypot: invisível para pessoas, bots costumam preencher */}
       <div aria-hidden="true" className="absolute -left-[10000px] w-px h-px overflow-hidden">
         <label>
@@ -86,7 +86,7 @@ export default function ContactForm() {
         </label>
       </div>
 
-      <div className="grid sm:grid-cols-2 gap-5">
+      <div className="grid sm:grid-cols-2 gap-6">
         <Field label="Nome" htmlFor="contact-name" required>
           <input
             id="contact-name"
@@ -166,7 +166,7 @@ export default function ContactForm() {
       </button>
 
       {status === 'error' && (
-        <p className="text-sm text-accent" role="alert">
+        <p className="text-sm text-foreground" role="alert">
           {errorMessage} Tente novamente ou envie um email direto.
         </p>
       )}

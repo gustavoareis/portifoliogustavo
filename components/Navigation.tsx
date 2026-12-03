@@ -32,7 +32,7 @@ export default function Navigation() {
           scrolled ? 'nav-blur py-4' : 'py-6'
         }`}
       >
-        <nav className="max-w-6xl mx-auto px-6 flex items-center justify-between">
+        <nav className="container-page flex items-center justify-between">
           <Logo />
 
           <div className="hidden md:flex items-center gap-8">
@@ -54,7 +54,7 @@ export default function Navigation() {
             <ThemeToggle />
             <button
               type="button"
-              className="md:hidden p-2 rounded-lg text-muted transition-colors"
+              className="md:hidden w-9 h-9 rounded-full flex items-center justify-center text-muted transition-colors hover:text-accent"
               onClick={toggleMenu}
               aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
               aria-expanded={menuOpen}
@@ -62,7 +62,7 @@ export default function Navigation() {
             >
               {menuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
-            <Link href="/contact" className="hidden md:inline-flex btn-primary text-sm py-2.5 px-5">
+            <Link href="/contact" className="hidden md:inline-flex btn-primary btn-sm">
               Fale comigo
             </Link>
           </div>
@@ -79,7 +79,7 @@ export default function Navigation() {
             transition={{ duration: 0.2 }}
             className="fixed inset-0 z-40 pt-20 bg-background"
           >
-            <nav className="flex flex-col p-6 gap-2">
+            <nav className="container-page flex flex-col py-6">
               {NAV_LINKS.map(({ href, label }, i) => (
                 <motion.div
                   key={href}
@@ -103,7 +103,7 @@ export default function Navigation() {
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
                 transition={{ delay: 0.35 }}
-                className="mt-6"
+                className="mt-8"
               >
                 <Link href="/contact" onClick={closeMenu} className="btn-primary w-full justify-center">
                   Fale comigo

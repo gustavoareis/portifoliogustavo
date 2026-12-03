@@ -39,12 +39,12 @@ export default function ProjectCard({ project, index = 0 }: ProjectCardProps) {
           </div>
         </div>
 
-        <div className="p-5 sm:p-6 flex flex-col flex-1">
-          <p className="text-xs font-medium uppercase tracking-widest mb-1.5 text-accent">{project.category}</p>
-          <h3 className="font-display text-2xl font-light leading-tight mb-3 text-foreground">{project.title}</h3>
+        <div className="p-6 flex flex-col flex-1">
+          <p className="text-meta mb-2">{project.category}</p>
+          <h3 className="font-display text-2xl font-normal leading-tight mb-3 text-foreground">{project.title}</h3>
           <p className="text-sm leading-relaxed mb-4 line-clamp-2 text-muted">{project.tagline}</p>
 
-          <div className="flex flex-wrap gap-1.5 mt-auto">
+          <div className="flex flex-wrap gap-2 mt-auto">
             {project.tools.slice(0, MAX_VISIBLE_TOOLS).map((tool) => (
               <span key={tool} className="tag-chip">
                 {tool}

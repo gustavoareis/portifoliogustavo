@@ -10,17 +10,15 @@ export const metadata: Metadata = {
 
 export default function PortfolioPage() {
   return (
-    <div className="pt-28">
-      <section className="relative pt-12 md:pt-16 overflow-hidden">
-        <div className="max-w-6xl mx-auto px-6 relative">
-          <div className="blob w-72 h-72 -right-[5%] -top-[30%]" aria-hidden="true" />
-          <AnimatedSection>
-            <h1 className="text-heading mb-10">Projetos</h1>
-          </AnimatedSection>
-        </div>
-      </section>
+    <div className="page">
+      <div className="container-page relative">
+        <div className="blob w-72 h-72 -right-[5%] -top-[30%]" aria-hidden="true" />
+        <AnimatedSection className="page-header">
+          <h1 className="text-heading">Projetos</h1>
+        </AnimatedSection>
 
-      <PortfolioGrid projects={projects} />
+        <PortfolioGrid projects={projects} />
+      </div>
     </div>
   )
 }

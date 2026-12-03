@@ -27,9 +27,9 @@ export default function PortfolioGrid({ projects }: { projects: Project[] }) {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, delay: 0.15 }}
-        className="max-w-6xl mx-auto px-6"
+        className="flex flex-wrap items-center justify-between gap-4 pb-6 mb-10 border-b"
       >
-        <div className="flex flex-wrap gap-2 pb-12 border-b" role="group" aria-label="Filtrar projetos">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Filtrar projetos">
           {FILTERS.map((filter) => {
             const active = activeFilter === filter
             return (
@@ -38,8 +38,8 @@ export default function PortfolioGrid({ projects }: { projects: Project[] }) {
                 type="button"
                 onClick={() => setActiveFilter(filter)}
                 aria-pressed={active}
-                className={`px-5 py-2 rounded-full text-sm font-medium border transition-all duration-200 ${
-                  active ? 'bg-accent text-background border-accent' : 'bg-secondary text-muted'
+                className={`px-5 py-2 rounded-full text-sm font-medium border transition-colors duration-200 ${
+                  active ? 'bg-accent text-background border-accent' : 'bg-secondary text-muted hover:text-foreground'
                 }`}
               >
                 {filter}
@@ -47,28 +47,25 @@ export default function PortfolioGrid({ projects }: { projects: Project[] }) {
             )
           })}
         </div>
-      </motion.div>
-
-      <section className="max-w-6xl mx-auto px-6 py-8 md:py-12 pb-16 md:pb-24">
-        <p className="mb-6 text-sm text-muted">
+        <p className="text-meta" aria-live="polite">
           {filtered.length} {filtered.length === 1 ? 'projeto' : 'projetos'}
         </p>
+      </motion.div>
 
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeFilter}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.35 }}
-            className="grid md:grid-cols-2 gap-6"
-          >
-            {filtered.map((project, i) => (
-              <ProjectCard key={project.slug} project={project} index={i} />
-            ))}
-          </motion.div>
-        </AnimatePresence>
-      </section>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={activeFilter}
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.35 }}
+          className="grid md:grid-cols-2 gap-6"
+        >
+          {filtered.map((project, i) => (
+            <ProjectCard key={project.slug} project={project} index={i} />
+          ))}
+        </motion.div>
+      </AnimatePresence>
     </>
   )
 }

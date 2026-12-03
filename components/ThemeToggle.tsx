@@ -25,7 +25,7 @@ export default function ThemeToggle() {
     <button
       type="button"
       onClick={toggleTheme}
-      className="w-9 h-9 rounded-full flex items-center justify-center bg-secondary border text-muted transition-colors duration-200"
+      className="w-9 h-9 rounded-full flex items-center justify-center bg-secondary border text-muted transition-colors duration-200 hover:text-accent hover:border-accent"
       aria-label={isDark ? 'Ativar modo claro' : 'Ativar modo escuro'}
     >
       {isDark ? <Sun size={15} /> : <Moon size={15} />}

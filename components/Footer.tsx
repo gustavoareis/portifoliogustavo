@@ -8,12 +8,12 @@ const footerSocials = [...SOCIALS, { icon: Mail, label: 'Email', href: `mailto:$
 
 export default function Footer() {
   return (
-    <footer className="border-t mt-16 md:mt-32">
-      <div className="max-w-6xl mx-auto px-6 py-12">
+    <footer className="border-t">
+      <div className="container-page py-12">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
           <div>
             <Logo />
-            <p className="text-sm mt-1.5 text-muted">{SITE.role}</p>
+            <p className="text-meta mt-1">{SITE.role}</p>
           </div>
 
           <nav className="flex gap-6" aria-label="Rodapé">
@@ -35,7 +35,7 @@ export default function Footer() {
                 href={href}
                 {...(href.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' })}
                 aria-label={label}
-                className="w-9 h-9 rounded-full flex items-center justify-center bg-secondary border text-muted transition-all duration-200 hover:scale-110"
+                className="w-9 h-9 rounded-full flex items-center justify-center bg-secondary border text-muted transition-colors duration-200 hover:text-accent hover:border-accent"
               >
                 <Icon size={15} />
               </a>
@@ -45,7 +45,7 @@ export default function Footer() {
 
         <div className="divider my-8" />
 
-        <p className="text-xs text-muted">
+        <p className="text-meta">
           © {new Date().getFullYear()} {SITE.name}. Todos os direitos reservados.
         </p>
       </div>

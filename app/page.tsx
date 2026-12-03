@@ -13,11 +13,11 @@ export default function HomePage() {
     <>
       <Hero />
 
-      <section className="py-16 md:py-24">
-        <div className="max-w-6xl mx-auto px-6">
-          <AnimatedSection className="flex items-end justify-between mb-10 md:mb-12 flex-wrap gap-4">
+      <section className="section">
+        <div className="container-page">
+          <AnimatedSection className="flex flex-wrap items-end justify-between gap-4 mb-10 md:mb-12">
             <div>
-              <SectionLabel className="mb-4">Projetos selecionados</SectionLabel>
+              <SectionLabel className="mb-6">Projetos selecionados</SectionLabel>
               <h2 className="text-heading">Trabalho recente</h2>
             </div>
             <Link
@@ -28,7 +28,7 @@ export default function HomePage() {
             </Link>
           </AnimatedSection>
 
-          <div className="grid md:grid-cols-3 gap-5">
+          <div className="grid md:grid-cols-3 gap-6">
             {featured.map((project, i) => (
               <ProjectCard key={project.slug} project={project} index={i} />
             ))}
@@ -36,15 +36,11 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="py-16 md:py-24">
-        <div className="max-w-6xl mx-auto px-6">
-          <AnimatedSection className="p-8 sm:p-12 md:p-16 text-center">
-            <p className="text-sm font-medium uppercase tracking-widest mb-6 opacity-70 text-muted">
-              Pronto para começar?
-            </p>
-            <h2 className="font-display text-3xl sm:text-4xl md:text-6xl font-light leading-[1.05] mb-8 max-w-2xl mx-auto">
-              Vamos construir algo incrível juntos
-            </h2>
+      <section className="section pt-0 md:pt-0">
+        <div className="container-page">
+          <AnimatedSection className="border-t pt-16 md:pt-24 text-center">
+            <p className="text-meta mb-6">Pronto para começar?</p>
+            <h2 className="text-heading max-w-2xl mx-auto mb-10">Vamos construir algo incrível juntos</h2>
             <Link href="/contact" className="btn-primary">
               Iniciar conversa <ArrowRight size={16} />
             </Link>

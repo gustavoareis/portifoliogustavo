@@ -31,7 +31,7 @@ export default function Hero() {
         <AsciiBackground />
       </div>
 
-      <div className="max-w-6xl mx-auto px-6 w-full">
+      <div className="container-page">
         <motion.div variants={stagger} initial="initial" animate="animate">
           <motion.h1 variants={fadeUp} className="text-display mb-6">
             Gustavo
@@ -41,7 +41,7 @@ export default function Hero() {
 
           <motion.p
             variants={fadeUp}
-            className="text-subheading font-light max-w-2xl mb-12 text-muted"
+            className="text-subheading font-light max-w-2xl mb-10 text-muted"
             aria-live="polite"
             aria-atomic="true"
           >
