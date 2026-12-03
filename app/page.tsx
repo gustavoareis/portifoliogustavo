@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import AnimatedSection from '@/components/AnimatedSection'
 import Hero from '@/components/Hero'
+import ParticleField from '@/components/ParticleField'
 import ProjectCard from '@/components/ProjectCard'
 import SectionLabel from '@/components/SectionLabel'
 import { getFeaturedProjects } from '@/lib/projects'
@@ -38,12 +39,17 @@ export default function HomePage() {
 
       <section className="section pt-0 md:pt-0">
         <div className="container-page">
-          <AnimatedSection className="border-t pt-16 md:pt-24 text-center">
-            <p className="text-meta mb-6">Pronto para começar?</p>
-            <h2 className="text-heading max-w-2xl mx-auto mb-10">Vamos construir algo incrível juntos</h2>
-            <Link href="/contact" className="btn-primary">
-              Iniciar conversa <ArrowRight size={16} />
-            </Link>
+          <AnimatedSection className="border-t pt-16 md:pt-24">
+            <div className="relative overflow-hidden rounded-2xl py-32 md:py-48 text-center">
+              <ParticleField className="[mask-image:radial-gradient(ellipse_at_center,black_70%,transparent_100%)]" />
+              <div className="relative">
+                <p className="text-meta mb-6">Pronto para começar?</p>
+                <h2 className="text-heading max-w-2xl mx-auto mb-10">Vamos construir algo incrível juntos</h2>
+                <Link href="/contact" className="btn-primary">
+                  Iniciar conversa <ArrowRight size={16} />
+                </Link>
+              </div>
+            </div>
           </AnimatedSection>
         </div>
       </section>
