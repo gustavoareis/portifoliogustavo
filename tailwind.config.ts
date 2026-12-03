@@ -17,6 +17,7 @@ const config: Config = {
           light: 'var(--accent-light)',
         },
         border: 'var(--border)',
+        highlight: 'var(--highlight)',
       },
       borderColor: {
         DEFAULT: 'var(--border)',

@@ -106,7 +106,7 @@ export default function ProjectDetail({ project }: { project: Project }) {
                 transition={{ delay: i * 0.08 }}
                 className="flex gap-4 text-base leading-relaxed text-muted"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-accent shrink-0 mt-[0.65em]" aria-hidden="true" />
+                <span className="w-1.5 h-1.5 rounded-full bg-highlight shrink-0 mt-[0.65em]" aria-hidden="true" />
                 {feature}
               </motion.li>
             ))}

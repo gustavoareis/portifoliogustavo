@@ -20,6 +20,10 @@
     .text-display / .text-heading / .text-subheading para títulos (serifada).
     .section-label só marca seções dentro de uma página; é o único texto em caixa alta.
     .text-meta para metadados pequenos (categoria, rótulos de campo).
+  Cor de destaque
+    --highlight (areia, a mesma do ASCII do hero e do fundo de partículas) é a assinatura do site:
+    só no ponto do logo, em "Reis" no hero, no cursor do typewriter, na linha dos rótulos de seção,
+    nos marcadores de lista, na seleção e no foco. Nunca em botões, cards ou superfícies grandes.
   Interação
     hover só em elementos clicáveis; foco visível sempre.
 */
@@ -35,6 +39,7 @@
     --border: #D6D3D1;
     --card-bg: #FAFAF9;
     --nav-bg: rgba(245, 245, 244, 0.88);
+    --highlight: #966C40;
   }
 
   .dark {
@@ -47,6 +52,7 @@
     --border: #292524;
     --card-bg: #111110;
     --nav-bg: rgba(12, 10, 9, 0.88);
+    --highlight: #BE966C;
   }
 
   html {
@@ -65,12 +71,12 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--highlight);
     outline-offset: 3px;
   }
 
   ::selection {
-    background-color: var(--accent);
+    background-color: var(--highlight);
     color: var(--bg);
   }
 
@@ -349,7 +355,7 @@
   .typewriter-cursor {
     display: inline-block;
     margin-left: 2px;
-    color: var(--accent);
+    color: var(--highlight);
     animation: cursor-blink 0.8s step-end infinite;
   }
 }

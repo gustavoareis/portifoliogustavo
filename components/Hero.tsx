@@ -45,7 +45,7 @@ export default function Hero() {
           <motion.h1 variants={fadeUp} className="text-display mb-6">
             Gustavo
             <br />
-            <span className="text-accent">Reis</span>
+            <span className="text-highlight">Reis</span>
           </motion.h1>
 
           <motion.p
