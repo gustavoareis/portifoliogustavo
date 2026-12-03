@@ -24,6 +24,8 @@
     --highlight (areia, a mesma do ASCII do hero e do fundo de partículas) é a assinatura do site:
     só no ponto do logo, em "Reis" no hero, no cursor do typewriter, na linha dos rótulos de seção,
     nos marcadores de lista, na seleção e no foco. Nunca em botões, cards ou superfícies grandes.
+  Erro
+    --danger só em validação de formulário: borda do campo, rótulo, mensagem e alerta de envio.
   Interação
     hover só em elementos clicáveis; foco visível sempre.
 */
@@ -40,6 +42,7 @@
     --card-bg: #FAFAF9;
     --nav-bg: rgba(245, 245, 244, 0.88);
     --highlight: #966C40;
+    --danger: #A33A2C;
   }
 
   .dark {
@@ -53,6 +56,7 @@
     --card-bg: #111110;
     --nav-bg: rgba(12, 10, 9, 0.88);
     --highlight: #BE966C;
+    --danger: #E08A78;
   }
 
   html {
@@ -285,29 +289,131 @@
     box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4);
   }
 
+  /* ── Formulários ────────────────────────────────────────── */
+  .field-label {
+    display: block;
+    margin-bottom: 0.625rem;
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .field-optional {
+    margin-left: 0.375rem;
+    font-weight: 400;
+    color: var(--text-muted);
+  }
+
   .input-field {
     width: 100%;
-    padding: 1rem 1.25rem;
-    background: var(--card-bg);
+    padding: 0.875rem 1.125rem;
+    background: var(--bg);
     border: 1px solid var(--border);
     border-radius: 0.75rem;
     color: var(--text);
     font-size: 0.9375rem;
-    transition: all 0.2s ease;
+    line-height: 1.6;
+    transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
     outline: none;
   }
 
   .input-field::placeholder {
     color: var(--text-muted);
+    opacity: 0.75;
+  }
+
+  .input-field:hover {
+    border-color: var(--accent-light);
   }
 
   .input-field:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(68, 64, 60, 0.1);
+    border-color: var(--highlight);
+    background: var(--card-bg);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--highlight) 18%, transparent);
   }
 
-  .dark .input-field:focus {
-    box-shadow: 0 0 0 3px rgba(168, 162, 158, 0.12);
+  .input-field[aria-invalid='true'] {
+    border-color: var(--danger);
+  }
+
+  .input-field[aria-invalid='true']:focus {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--danger) 16%, transparent);
+  }
+
+  .field[data-invalid] .field-label {
+    color: var(--danger);
+  }
+
+  .field-error {
+    margin-top: 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1.4;
+    color: var(--danger);
+  }
+
+  .form-alert {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    border-radius: 0.75rem;
+    border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+    background: color-mix(in srgb, var(--danger) 7%, transparent);
+    color: var(--text);
+    font-size: 0.875rem;
+    line-height: 1.5;
+  }
+
+  .form-alert svg {
+    color: var(--danger);
+  }
+
+  /* Assunto: rádios nativos (teclado e leitor de tela) com aparência de chip. */
+  .subject-chip {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 0;
+    min-height: 40px;
+    padding: 0.5rem 1rem;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text-muted);
+    font-size: 0.875rem;
+    cursor: pointer;
+    user-select: none;
+    transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease, padding 0.2s ease;
+  }
+
+  .subject-chip:hover {
+    border-color: var(--accent-light);
+    color: var(--text);
+  }
+
+  .subject-chip:has(input:focus-visible) {
+    outline: 2px solid var(--highlight);
+    outline-offset: 2px;
+  }
+
+  .subject-chip[data-checked] {
+    border-color: var(--text);
+    background: var(--text);
+    color: var(--bg);
+    padding-left: 0.75rem;
+  }
+
+  .subject-chip-check {
+    display: inline-flex;
+    width: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: width 0.2s ease, opacity 0.2s ease, margin 0.2s ease;
+  }
+
+  .subject-chip[data-checked] .subject-chip-check {
+    width: 12px;
+    margin-right: 0.375rem;
+    opacity: 1;
   }
 
   .divider {
