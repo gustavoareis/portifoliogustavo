@@ -4,7 +4,6 @@ export interface Project {
   tagline: string
   category: string
   cover: string
-  accent: string
   featured: boolean
   description: string
   features: string[]
@@ -21,7 +20,6 @@ export const projects: Project[] = [
     tagline: 'Site institucional da Associação dos Moradores do Conjunto Tancredo Neves',
     category: 'Full Stack · OSC',
     cover: '/projects/amctn.png',
-    accent: '#1F4FA3',
     featured: true,
     description:
       'Site institucional da AMCTN, organização da sociedade civil que atua desde 1983 no Conjunto Tancredo Neves, em Fortaleza. Reúne a história da associação, seus projetos sociais (Ceará Sem Fome, Residências Inclusivas, Pastoril), editais públicos, notícias e prestação de contas, com um visual acolhedor que conversa com a comunidade atendida. Além do desenvolvimento do site, fiquei responsável pela infraestrutura: configuração da VPS, domínio e todo o processo de deploy em produção.',
@@ -49,7 +47,6 @@ export const projects: Project[] = [
     tagline: 'Bot de Discord open source, moderno e leve para servidores',
     category: 'Backend · Open Source',
     cover: '/projects/miwbot.png',
-    accent: '#7C3AED',
     featured: true,
     description:
       'Bot de Discord open source construído sobre a opencord, uma codebase modular e extensível. Focado em leveza, facilidade de uso e uma experiência moderna para servidores.',
@@ -76,7 +73,6 @@ export const projects: Project[] = [
     tagline: 'Calculadora de anestesia odontológica para uso clínico',
     category: 'Flutter · Saúde',
     cover: '/projects/anest-calc.png',
-    accent: '#2D6A4F',
     featured: true,
     description:
       'Ferramenta clínica para cálculo de anestésicos odontológicos. Filtra os anestésicos seguros com base no perfil do paciente — cardiopata, hipertenso, diabético, gestante, criança, idoso — em um fluxo guiado de 5 etapas.',
@@ -101,7 +97,6 @@ export const projects: Project[] = [
     tagline: 'Baixe vídeos e músicas do YouTube via terminal',
     category: 'Backend · CLI',
     cover: '/projects/yt-downloader.png',
-    accent: '#8B5CF6',
     featured: true,
     description:
       'Ferramenta de linha de comando feita em Go para baixar vídeos e músicas do YouTube. Interface TUI com estética retro, navegação por teclado e suporte a múltiplos formatos.',
@@ -125,7 +120,6 @@ export const projects: Project[] = [
     tagline: 'Gerador de QR Code rápido e minimalista feito com Next.js',
     category: 'Frontend · Ferramenta',
     cover: '/projects/qr-code-gen.png',
-    accent: '#0EA5E9',
     featured: true,
     description:
       'Aplicação web para geração de QR Codes de forma rápida. Interface limpa, resultado instantâneo e download direto.',
@@ -149,7 +143,6 @@ export const projects: Project[] = [
     tagline: 'Landing page para artista tatuador',
     category: 'Frontend · Landing Page',
     cover: '/projects/nefi-ink.png',
-    accent: '#C41E1E',
     featured: true,
     description:
       'Landing page desenvolvida para um artista tatuador, com foco em apresentar o portfólio, estilo e contato de forma visualmente impactante.',

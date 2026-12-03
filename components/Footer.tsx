@@ -1,64 +1,41 @@
 import Link from 'next/link'
-import { Github, Instagram, Mail } from 'lucide-react'
+import { Mail } from 'lucide-react'
+import Logo from './Logo'
+import { NAV_LINKS, SITE, SOCIALS } from '@/lib/site'
 
-const socials = [
-  { icon: Instagram, href: 'https://instagram.com/gustavoreisz_', label: 'Instagram' },
-  { icon: Github, href: 'https://github.com/gustavoareis', label: 'GitHub' },
-  { icon: Mail, href: 'mailto:gustavoalreisz@gmail.com', label: 'Email' },
-]
-
-const links = [
-  { href: '/portfolio', label: 'Portfólio' },
-  { href: '/contact', label: 'Contato' },
-]
+const footerLinks = NAV_LINKS.filter(({ href }) => href !== '/')
+const footerSocials = [...SOCIALS, { icon: Mail, label: 'Email', href: `mailto:${SITE.email}` }]
 
 export default function Footer() {
   return (
-    <footer
-      className="border-t mt-16 md:mt-32"
-      style={{ borderColor: 'var(--border)' }}
-    >
+    <footer className="border-t mt-16 md:mt-32">
       <div className="max-w-6xl mx-auto px-6 py-12">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
-          {/* Brand */}
           <div>
-            <Link href="/" className="font-display text-xl font-medium" style={{ color: 'var(--text)' }}>
-              G<span style={{ color: 'var(--accent)' }}>.</span>Reis
-            </Link>
-            <p className="text-sm mt-1.5" style={{ color: 'var(--text-muted)' }}>
-              Desenvolvedor Web Full Stack
-            </p>
+            <Logo />
+            <p className="text-sm mt-1.5 text-muted">{SITE.role}</p>
           </div>
 
-          {/* Links */}
-          <div className="flex gap-6">
-            {links.map(({ href, label }) => (
+          <nav className="flex gap-6" aria-label="Rodapé">
+            {footerLinks.map(({ href, label }) => (
               <Link
                 key={href}
                 href={href}
-                className="text-sm transition-colors duration-200 hover:text-accent"
-                style={{ color: 'var(--text-muted)' }}
+                className="text-sm text-muted transition-colors duration-200 hover:text-accent"
               >
                 {label}
               </Link>
             ))}
-          </div>
+          </nav>
 
-          {/* Socials */}
           <div className="flex items-center gap-3">
-            {socials.map(({ icon: Icon, href, label }) => (
+            {footerSocials.map(({ icon: Icon, href, label }) => (
               <a
                 key={href}
                 href={href}
-                target="_blank"
-                rel="noopener noreferrer"
+                {...(href.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' })}
                 aria-label={label}
-                className="w-9 h-9 rounded-full flex items-center justify-center transition-all duration-200 hover:scale-110"
-                style={{
-                  background: 'var(--bg-secondary)',
-                  border: '1px solid var(--border)',
-                  color: 'var(--text-muted)',
-                }}
+                className="w-9 h-9 rounded-full flex items-center justify-center bg-secondary border text-muted transition-all duration-200 hover:scale-110"
               >
                 <Icon size={15} />
               </a>
@@ -68,9 +45,9 @@ export default function Footer() {
 
         <div className="divider my-8" />
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs" style={{ color: 'var(--text-muted)' }}>
-          <p>© {new Date().getFullYear()} Gustavo Reis. Todos os direitos reservados.</p>
-        </div>
+        <p className="text-xs text-muted">
+          © {new Date().getFullYear()} {SITE.name}. Todos os direitos reservados.
+        </p>
       </div>
     </footer>
   )

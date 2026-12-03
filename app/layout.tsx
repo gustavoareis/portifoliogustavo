@@ -1,34 +1,45 @@
 import type { Metadata } from 'next'
+import { Cormorant_Garamond, DM_Sans } from 'next/font/google'
 import { ThemeProvider } from 'next-themes'
-import Navigation from '@/components/Navigation'
 import Footer from '@/components/Footer'
+import Navigation from '@/components/Navigation'
+import { SITE } from '@/lib/site'
 import './globals.css'
 
+const displayFont = Cormorant_Garamond({
+  subsets: ['latin'],
+  weight: ['300', '400', '500'],
+  variable: '--font-display',
+  display: 'swap',
+})
+
+const sansFont = DM_Sans({
+  subsets: ['latin'],
+  variable: '--font-sans',
+  display: 'swap',
+})
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE.url),
   title: {
-    default: 'Gustavo Reis — Desenvolvedor Web',
-    template: '%s | Gustavo Reis',
+    default: `${SITE.name} — Desenvolvedor Web`,
+    template: `%s | ${SITE.name}`,
   },
-  description:
-    'Portfolio de Gustavo Reis, Desenvolvedor Web Full Stack com foco em interfaces modernas, performance e experiências digitais de alto impacto.',
+  description: SITE.description,
   keywords: ['desenvolvedor web', 'frontend', 'full stack', 'react', 'next.js', 'portfolio'],
-  authors: [{ name: 'Gustavo Reis' }],
+  authors: [{ name: SITE.name }],
   icons: { icon: '/favicon.svg' },
   openGraph: {
     type: 'website',
     locale: 'pt_BR',
-    url: 'https://gustavoreis.design',
-    siteName: 'Gustavo Reis Design',
+    url: '/',
+    siteName: SITE.name,
   },
 }
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" suppressHydrationWarning>
+    <html lang="pt-BR" className={`${displayFont.variable} ${sansFont.variable}`} suppressHydrationWarning>
       <body>
         <ThemeProvider attribute="class" defaultTheme="dark" enableSystem={false}>
           <div className="grain-overlay" aria-hidden="true" />

@@ -1,23 +1,20 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
-
 import { usePathname } from 'next/navigation'
-import { motion, AnimatePresence } from 'framer-motion'
-import ThemeToggle from './ThemeToggle'
+import { AnimatePresence, motion } from 'framer-motion'
 import { Menu, X } from 'lucide-react'
-
-const links = [
-  { href: '/', label: 'Início' },
-  { href: '/portfolio', label: 'Portfólio' },
-  { href: '/contact', label: 'Contato' },
-]
+import Logo from './Logo'
+import ThemeToggle from './ThemeToggle'
+import { NAV_LINKS } from '@/lib/site'
 
 export default function Navigation() {
   const pathname = usePathname()
   const [scrolled, setScrolled] = useState(false)
-  const [menuOpen, setMenuOpen] = useState(false)
+  // Guarda a rota em que o menu foi aberto: ao navegar para outra, ele fecha sozinho.
+  const [menuOpenAt, setMenuOpenAt] = useState<string | null>(null)
+  const menuOpen = menuOpenAt === pathname
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 24)
@@ -25,9 +22,8 @@ export default function Navigation() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  useEffect(() => {
-    setMenuOpen(false)
-  }, [pathname])
+  const toggleMenu = () => setMenuOpenAt(menuOpen ? null : pathname)
+  const closeMenu = () => setMenuOpenAt(null)
 
   return (
     <>
@@ -37,19 +33,17 @@ export default function Navigation() {
         }`}
       >
         <nav className="max-w-6xl mx-auto px-6 flex items-center justify-between">
-          {/* Logo */}
-          <Link href="/" className="font-display text-xl font-medium tracking-tight" style={{ color: 'var(--text)' }}>
-            G<span style={{ color: 'var(--accent)' }}>.</span>Reis
-          </Link>
+          <Logo />
 
-          {/* Desktop links */}
           <div className="hidden md:flex items-center gap-8">
-            {links.map(({ href, label }) => (
+            {NAV_LINKS.map(({ href, label }) => (
               <Link
                 key={href}
                 href={href}
-                className="text-sm font-medium transition-colors duration-200"
-                style={{ color: pathname === href ? 'var(--accent)' : 'var(--text-muted)' }}
+                aria-current={pathname === href ? 'page' : undefined}
+                className={`text-sm font-medium transition-colors duration-200 hover:text-accent ${
+                  pathname === href ? 'text-accent' : 'text-muted'
+                }`}
               >
                 {label}
               </Link>
@@ -59,10 +53,12 @@ export default function Navigation() {
           <div className="flex items-center gap-3">
             <ThemeToggle />
             <button
-              className="md:hidden p-2 rounded-lg transition-colors"
-              style={{ color: 'var(--text-muted)' }}
-              onClick={() => setMenuOpen(!menuOpen)}
-              aria-label="Menu"
+              type="button"
+              className="md:hidden p-2 rounded-lg text-muted transition-colors"
+              onClick={toggleMenu}
+              aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
+              aria-expanded={menuOpen}
+              aria-controls="mobile-menu"
             >
               {menuOpen ? <X size={20} /> : <Menu size={20} />}
             </button>
@@ -73,19 +69,18 @@ export default function Navigation() {
         </nav>
       </header>
 
-      {/* Mobile menu */}
       <AnimatePresence>
         {menuOpen && (
           <motion.div
+            id="mobile-menu"
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-40 pt-20"
-            style={{ background: 'var(--bg)' }}
+            className="fixed inset-0 z-40 pt-20 bg-background"
           >
             <nav className="flex flex-col p-6 gap-2">
-              {links.map(({ href, label }, i) => (
+              {NAV_LINKS.map(({ href, label }, i) => (
                 <motion.div
                   key={href}
                   initial={{ opacity: 0, x: -20 }}
@@ -94,11 +89,11 @@ export default function Navigation() {
                 >
                   <Link
                     href={href}
-                    className="block py-4 text-2xl font-display font-light border-b transition-colors"
-                    style={{
-                      color: pathname === href ? 'var(--accent)' : 'var(--text)',
-                      borderColor: 'var(--border)',
-                    }}
+                    onClick={closeMenu}
+                    aria-current={pathname === href ? 'page' : undefined}
+                    className={`block py-4 text-2xl font-display font-light border-b transition-colors ${
+                      pathname === href ? 'text-accent' : 'text-foreground'
+                    }`}
                   >
                     {label}
                   </Link>
@@ -110,7 +105,7 @@ export default function Navigation() {
                 transition={{ delay: 0.35 }}
                 className="mt-6"
               >
-                <Link href="/contact" className="btn-primary w-full justify-center">
+                <Link href="/contact" onClick={closeMenu} className="btn-primary w-full justify-center">
                   Fale comigo
                 </Link>
               </motion.div>

@@ -2,31 +2,47 @@
 
 import { useEffect, useRef } from 'react'
 
+const IMAGE_SRC = '/images/background.svg'
+
+// Grade de caracteres
 const CHARS = ' .:;+=*#%@'
 const GLITCH_CHARS = '!$^&~|/\\<>?{}[]±≠∞█▓▒░'
 const CHAR_W = 5
 const CHAR_H = 8
-const FONT_SIZE = 7
+const FONT = '7px "Courier New", monospace'
+const MIN_ALPHA = 8
+
+// Cores por tema (prefixo rgba sem a opacidade)
+const COLOR_DARK = 'rgba(225,210,190,'
+const COLOR_LIGHT = 'rgba(65,48,28,'
+const GLITCH_CYAN = 'rgba(0,220,255,0.32)'
+const GLITCH_RED = 'rgba(255,30,80,0.32)'
+
+// Física
 const REPULSE_RADIUS = 80
 const REPULSE_STRENGTH = 10
-const SPRING = 0.10
+const SPRING = 0.1
 const DAMPING = 0.68
 const GLITCH_RADIUS = 145
 const ACTIVE_RADIUS = Math.max(REPULSE_RADIUS, GLITCH_RADIUS) + 20
-
-const ACTIVE_RADIUS_SQ = ACTIVE_RADIUS * ACTIVE_RADIUS
-const REPULSE_RADIUS_SQ = REPULSE_RADIUS * REPULSE_RADIUS
-const GLITCH_RADIUS_SQ = GLITCH_RADIUS * GLITCH_RADIUS
 const DISP_MAX = 35
-const DISP_MAX_SQ = DISP_MAX * DISP_MAX
-// Grid cell size slightly larger than active radius so we only need to check 2x2 or 3x3 buckets
-const GRID_CELL = ACTIVE_RADIUS + 10
+const VELOCITY_EPSILON = 0.06
+const OFFSET_EPSILON = 0.5
 
-const randGlitch = () => GLITCH_CHARS[Math.floor(Math.random() * GLITCH_CHARS.length)]
+const ACTIVE_RADIUS_SQ = ACTIVE_RADIUS ** 2
+const REPULSE_RADIUS_SQ = REPULSE_RADIUS ** 2
+const GLITCH_RADIUS_SQ = GLITCH_RADIUS ** 2
+const DISP_MAX_SQ = DISP_MAX ** 2
+
+// Buckets um pouco maiores que o raio ativo: a busca só percorre 2x2 ou 3x3 buckets
+const GRID_CELL = ACTIVE_RADIUS + 10
+// Limite de fillText por quadro; a física continua rodando para todas as células
+const DRAW_BUDGET = 1200
+const RESIZE_DEBOUNCE_MS = 150
+const NO_POINTER = { x: -99999, y: -99999 }
 
 interface Cell {
   char: string
-  alpha: number
   baseOpDark: number
   baseOpLight: number
   homeX: number
@@ -42,313 +58,326 @@ interface Cell {
   lastFrame: number
 }
 
+const randomGlitchChar = () => GLITCH_CHARS[Math.floor(Math.random() * GLITCH_CHARS.length)]
+const isDarkTheme = () => document.documentElement.classList.contains('dark')
+
+function isMoving(cell: Cell) {
+  return (
+    Math.abs(cell.vx) > VELOCITY_EPSILON ||
+    Math.abs(cell.vy) > VELOCITY_EPSILON ||
+    Math.abs(cell.x - cell.homeX) > OFFSET_EPSILON ||
+    Math.abs(cell.y - cell.homeY) > OFFSET_EPSILON
+  )
+}
+
+/** Converte o canal alfa da imagem em uma grade de caracteres ASCII. */
+function sampleCells(img: HTMLImageElement, width: number, height: number): Cell[] {
+  const cols = Math.floor(width / CHAR_W)
+  const rows = Math.floor(height / CHAR_H)
+  const offscreen = document.createElement('canvas')
+  offscreen.width = cols
+  offscreen.height = rows
+  const offCtx = offscreen.getContext('2d')!
+
+  // Equivalente a object-fit: cover, considerando que cada célula não é quadrada
+  const imgAspect = (img.naturalWidth || img.width) / (img.naturalHeight || img.height)
+  const canvasAspect = (cols * CHAR_W) / (rows * CHAR_H)
+  let drawW: number, drawH: number, drawX: number, drawY: number
+  if (imgAspect > canvasAspect) {
+    drawH = rows
+    drawW = rows * (CHAR_H / CHAR_W) * imgAspect
+    drawX = (cols - drawW) / 2
+    drawY = 0
+  } else {
+    drawW = cols
+    drawH = (cols * (CHAR_W / CHAR_H)) / imgAspect
+    drawX = 0
+    drawY = (rows - drawH) / 2
+  }
+  offCtx.drawImage(img, drawX, drawY, drawW, drawH)
+  const { data } = offCtx.getImageData(0, 0, cols, rows)
+
+  const cells: Cell[] = []
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const alpha = data[(r * cols + c) * 4 + 3]
+      if (alpha < MIN_ALPHA) continue
+      const norm = alpha / 255
+      const char = CHARS[Math.round(norm * (CHARS.length - 1))]
+      cells.push({
+        char,
+        baseOpDark: norm * 0.2,
+        baseOpLight: norm * 0.7,
+        homeX: c * CHAR_W,
+        homeY: r * CHAR_H,
+        x: c * CHAR_W,
+        y: r * CHAR_H,
+        vx: 0,
+        vy: 0,
+        glitchChar: char,
+        glitchActive: false,
+        glitchOffsetX: 0,
+        glitchTimer: 0,
+        lastFrame: -1,
+      })
+    }
+  }
+  return cells
+}
+
+/** Fundo ASCII interativo: os caracteres fogem do cursor e "glitcham" perto dele. */
 export default function AsciiBackground() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const mouseRef = useRef({ x: -99999, y: -99999 })
-  const cellsRef = useRef<Cell[]>([])
-  const gridRef = useRef<Cell[][]>([])
-  const gridColsRef = useRef(0)
-  const gridRowsRef = useRef(0)
-  // Tracks cells with nonzero displacement/velocity so we don't scan all cells
-  const displacedRef = useRef<Set<Cell>>(new Set())
-  const rafRef = useRef<number>(0)
-  const visibleRef = useRef(true)
-  const staticCacheRef = useRef<HTMLCanvasElement | null>(null)
-  const lastThemeRef = useRef<boolean | null>(null)
-  const cacheCurrentRef = useRef(false)
-  const rectRef = useRef<DOMRect | null>(null)
-  const frameIdRef = useRef(0)
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
 
-    const buildStaticCache = (cells: Cell[], isDark: boolean) => {
-      const sc = document.createElement('canvas')
-      sc.width = canvas.width
-      sc.height = canvas.height
-      const sctx = sc.getContext('2d')!
-      sctx.font = `${FONT_SIZE}px "Courier New", monospace`
-      sctx.textBaseline = 'top'
-      for (let i = 0; i < cells.length; i++) {
-        const cell = cells[i]
-        const op = isDark ? cell.baseOpDark : cell.baseOpLight
-        sctx.fillStyle = isDark ? `rgba(225,210,190,${op})` : `rgba(65,48,28,${op})`
-        sctx.fillText(cell.char, cell.homeX, cell.homeY)
+    let image: HTMLImageElement | null = null
+    let cells: Cell[] = []
+    let grid: Cell[][] = []
+    let gridCols = 0
+    let gridRows = 0
+    // Células fora de casa ou em glitch: evita percorrer todas a cada quadro
+    let displaced = new Set<Cell>()
+    let staticCache: HTMLCanvasElement | null = null
+    let cachedDark: boolean | null = null
+    let canvasShowsCache = false
+    let rect = canvas.getBoundingClientRect()
+    let pointer = NO_POINTER
+    let visible = true
+    let frameId = 0
+    let drawBudget = DRAW_BUDGET
+    let rafId = 0
+    let resizeTimer: ReturnType<typeof setTimeout> | undefined
+
+    // Desenha todas as células em repouso num canvas separado, reaproveitado a cada quadro
+    const buildStaticCache = (isDark: boolean) => {
+      const cache = document.createElement('canvas')
+      cache.width = canvas.width
+      cache.height = canvas.height
+      const cacheCtx = cache.getContext('2d')!
+      cacheCtx.font = FONT
+      cacheCtx.textBaseline = 'top'
+      const color = isDark ? COLOR_DARK : COLOR_LIGHT
+      for (const cell of cells) {
+        cacheCtx.fillStyle = `${color}${isDark ? cell.baseOpDark : cell.baseOpLight})`
+        cacheCtx.fillText(cell.char, cell.homeX, cell.homeY)
       }
-      staticCacheRef.current = sc
-      lastThemeRef.current = isDark
-      cacheCurrentRef.current = false
+      staticCache = cache
+      cachedDark = isDark
+      canvasShowsCache = false
     }
 
-    const buildCells = (img: HTMLImageElement) => {
-      const canvCols = Math.floor(canvas.width / CHAR_W)
-      const canvRows = Math.floor(canvas.height / CHAR_H)
-      const off = document.createElement('canvas')
-      off.width = canvCols; off.height = canvRows
-      const offCtx = off.getContext('2d')!
-      offCtx.clearRect(0, 0, canvCols, canvRows)
+    const buildCells = () => {
+      if (!image) return
+      cells = sampleCells(image, canvas.width, canvas.height)
 
-      const imgAspect = (img.naturalWidth || img.width) / (img.naturalHeight || img.height)
-      const canvasAspect = (canvCols * CHAR_W) / (canvRows * CHAR_H)
-      let drawW: number, drawH: number, drawX: number, drawY: number
-      if (imgAspect > canvasAspect) {
-        drawH = canvRows; drawW = canvRows * (CHAR_H / CHAR_W) * imgAspect
-        drawX = (canvCols - drawW) / 2; drawY = 0
-      } else {
-        drawW = canvCols; drawH = canvCols * (CHAR_W / CHAR_H) / imgAspect
-        drawX = 0; drawY = (canvRows - drawH) / 2
-      }
-      offCtx.drawImage(img, drawX, drawY, drawW, drawH)
-      const { data } = offCtx.getImageData(0, 0, canvCols, canvRows)
-
-      const cells: Cell[] = []
-      for (let r = 0; r < canvRows; r++) {
-        for (let c = 0; c < canvCols; c++) {
-          const a = data[(r * canvCols + c) * 4 + 3]
-          if (a < 8) continue
-          const charIdx = Math.round((a / 255) * (CHARS.length - 1))
-          const norm = a / 255
-          cells.push({
-            char: CHARS[charIdx], alpha: a,
-            baseOpDark: norm * 0.20, baseOpLight: norm * 0.70,
-            homeX: c * CHAR_W, homeY: r * CHAR_H,
-            x: c * CHAR_W, y: r * CHAR_H, vx: 0, vy: 0,
-            glitchChar: CHARS[charIdx], glitchActive: false,
-            glitchOffsetX: 0, glitchTimer: 0, lastFrame: -1,
-          })
-        }
-      }
-      cellsRef.current = cells
-
-      // Build spatial grid — cells stored by home position bucket
-      const gCols = Math.ceil(canvas.width / GRID_CELL) + 1
-      const gRows = Math.ceil(canvas.height / GRID_CELL) + 1
-      const grid: Cell[][] = Array.from({ length: gCols * gRows }, () => [])
+      gridCols = Math.ceil(canvas.width / GRID_CELL) + 1
+      gridRows = Math.ceil(canvas.height / GRID_CELL) + 1
+      grid = Array.from({ length: gridCols * gridRows }, () => [])
       for (const cell of cells) {
         const gx = Math.floor(cell.homeX / GRID_CELL)
         const gy = Math.floor(cell.homeY / GRID_CELL)
-        grid[gy * gCols + gx].push(cell)
+        grid[gy * gridCols + gx].push(cell)
       }
-      gridRef.current = grid
-      gridColsRef.current = gCols
-      gridRowsRef.current = gRows
-      displacedRef.current = new Set()
-      rectRef.current = canvas.getBoundingClientRect()
 
-      buildStaticCache(cells, document.documentElement.classList.contains('dark'))
+      displaced = new Set()
+      rect = canvas.getBoundingClientRect()
+      buildStaticCache(isDarkTheme())
     }
 
     const setup = () => {
       if (canvas.offsetWidth === 0 || canvas.offsetHeight === 0) return
-
       canvas.width = canvas.offsetWidth
       canvas.height = canvas.offsetHeight
+
+      if (image) {
+        buildCells()
+        return
+      }
       const img = new Image()
-      img.src = '/images/background.svg'
-      img.onload = () => buildCells(img)
+      img.onload = () => {
+        image = img
+        buildCells()
+      }
+      img.src = IMAGE_SRC
     }
 
-    setup()
+    const updateCell = (cell: Cell, mx: number, my: number, isDark: boolean, color: string) => {
+      if (cell.lastFrame === frameId) return
+      cell.lastFrame = frameId
+
+      const cdx = cell.x - mx
+      const cdy = cell.y - my
+      const dist2 = cdx * cdx + cdy * cdy
+      const active = dist2 < ACTIVE_RADIUS_SQ
+
+      if (!active && !isMoving(cell) && !cell.glitchActive) {
+        displaced.delete(cell)
+        return
+      }
+
+      // Mola de volta para casa
+      cell.vx += (cell.homeX - cell.x) * SPRING
+      cell.vy += (cell.homeY - cell.y) * SPRING
+
+      // Repulsão do cursor (sqrt só dentro do raio)
+      if (dist2 < REPULSE_RADIUS_SQ && dist2 > 0) {
+        const dist = Math.sqrt(dist2)
+        const force = (1 - dist / REPULSE_RADIUS) ** 2 * REPULSE_STRENGTH
+        cell.vx += (cdx / dist) * force
+        cell.vy += (cdy / dist) * force
+      }
+
+      cell.vx *= DAMPING
+      cell.vy *= DAMPING
+      cell.x += cell.vx
+      cell.y += cell.vy
+
+      // Glitch: mais provável quanto mais perto do cursor
+      if (dist2 < GLITCH_RADIUS_SQ) {
+        const proximity = 1 - Math.sqrt(dist2) / GLITCH_RADIUS
+        cell.glitchTimer--
+        if (cell.glitchTimer <= 0) {
+          if (!cell.glitchActive && Math.random() < 0.01 + proximity * 0.1) {
+            cell.glitchActive = true
+            cell.glitchChar = randomGlitchChar()
+            cell.glitchOffsetX = (Math.random() - 0.5) * 9
+            cell.glitchTimer = Math.floor(4 + Math.random() * 8)
+          } else if (cell.glitchActive && Math.random() < 0.18 + proximity * 0.12) {
+            cell.glitchActive = false
+            cell.glitchOffsetX = 0
+            cell.glitchTimer = Math.floor(6 + Math.random() * 14)
+          }
+        }
+      } else {
+        cell.glitchActive = false
+        cell.glitchOffsetX = 0
+        cell.glitchTimer = 0
+      }
+
+      const offsetX = cell.x - cell.homeX
+      const offsetY = cell.y - cell.homeY
+
+      if (isMoving(cell) || cell.glitchActive) {
+        displaced.add(cell)
+      } else {
+        // Só encaixa em casa fora do raio ativo, para preservar o equilíbrio da repulsão
+        if (!active) {
+          cell.x = cell.homeX
+          cell.y = cell.homeY
+          cell.vx = 0
+          cell.vy = 0
+        }
+        displaced.delete(cell)
+      }
+
+      // Em casa e sem glitch: o cache estático já desenha esta célula
+      const atHome = Math.abs(offsetX) < OFFSET_EPSILON && Math.abs(offsetY) < OFFSET_EPSILON
+      if (atHome && !cell.glitchActive) return
+      if (drawBudget <= 0) return
+      drawBudget--
+
+      const dispDist2 = offsetX * offsetX + offsetY * offsetY
+      const dispT = dispDist2 >= DISP_MAX_SQ ? 1 : Math.sqrt(dispDist2) / DISP_MAX
+      const opacity = (isDark ? cell.baseOpDark : cell.baseOpLight) + dispT * 0.6
+      const char = cell.glitchActive ? cell.glitchChar : cell.char
+      const drawX = cell.x + (cell.glitchActive ? cell.glitchOffsetX : 0)
+
+      ctx.clearRect(cell.homeX, cell.homeY, CHAR_W + 1, CHAR_H + 1)
+
+      if (cell.glitchActive) {
+        ctx.fillStyle = GLITCH_CYAN
+        ctx.fillText(char, drawX - 2.5, cell.y)
+        ctx.fillStyle = GLITCH_RED
+        ctx.fillText(char, drawX + 2.5, cell.y)
+      }
+
+      const mainOpacity = cell.glitchActive ? Math.min(1, opacity + 0.5) : opacity
+      ctx.fillStyle = `${color}${Math.trunc(mainOpacity * 1000) / 1000})`
+      ctx.fillText(char, drawX, cell.y)
+    }
 
     const render = () => {
-      rafRef.current = requestAnimationFrame(render)
-      if (!visibleRef.current) return
-      const cells = cellsRef.current
-      if (!cells.length || !staticCacheRef.current) return
+      rafId = requestAnimationFrame(render)
+      if (!visible || !cells.length || !staticCache) return
 
-      const isDark = document.documentElement.classList.contains('dark')
-      if (lastThemeRef.current !== isDark) buildStaticCache(cells, isDark)
+      const isDark = isDarkTheme()
+      if (cachedDark !== isDark) buildStaticCache(isDark)
 
-      const { x: mx, y: my } = mouseRef.current
-      const mouseActive = mx > -9999
-      const displaced = displacedRef.current
+      const { x: mx, y: my } = pointer
+      const pointerActive = pointer !== NO_POINTER
 
-      if (!mouseActive && displaced.size === 0) {
-        if (!cacheCurrentRef.current) {
+      // Nada se mexendo: basta mostrar o cache (uma vez)
+      if (!pointerActive && displaced.size === 0) {
+        if (!canvasShowsCache) {
           ctx.clearRect(0, 0, canvas.width, canvas.height)
-          ctx.drawImage(staticCacheRef.current, 0, 0)
-          cacheCurrentRef.current = true
+          ctx.drawImage(staticCache!, 0, 0)
+          canvasShowsCache = true
         }
         return
       }
 
       ctx.clearRect(0, 0, canvas.width, canvas.height)
-      ctx.drawImage(staticCacheRef.current, 0, 0)
-      cacheCurrentRef.current = false
-      ctx.font = `${FONT_SIZE}px "Courier New", monospace`
+      ctx.drawImage(staticCache!, 0, 0)
+      canvasShowsCache = false
+      ctx.font = FONT
       ctx.textBaseline = 'top'
 
-      const colorPrefix = isDark ? 'rgba(225,210,190,' : 'rgba(65,48,28,'
-      const frameId = ++frameIdRef.current
-      // Cap fillText calls per frame — physics still runs for all cells
-      let drawBudget = 1200
+      const color = isDark ? COLOR_DARK : COLOR_LIGHT
+      frameId++
+      drawBudget = DRAW_BUDGET
 
-      const processCell = (cell: Cell) => {
-        if (cell.lastFrame === frameId) return
-        cell.lastFrame = frameId
-
-        const cdx = cell.x - mx
-        const cdy = cell.y - my
-        const dist2 = cdx * cdx + cdy * cdy
-        const active = dist2 < ACTIVE_RADIUS_SQ
-        const ox = cell.x - cell.homeX
-        const oy = cell.y - cell.homeY
-        const moving = Math.abs(cell.vx) > 0.06 || Math.abs(cell.vy) > 0.06
-                    || Math.abs(ox) > 0.5 || Math.abs(oy) > 0.5
-
-        if (!active && !moving && !cell.glitchActive) {
-          displaced.delete(cell)
-          return
-        }
-
-        // Spring
-        cell.vx += (cell.homeX - cell.x) * SPRING
-        cell.vy += (cell.homeY - cell.y) * SPRING
-
-        // Repulse — sqrt only when inside repulse radius
-        if (dist2 < REPULSE_RADIUS_SQ && dist2 > 0) {
-          const dist = Math.sqrt(dist2)
-          const force = ((1 - dist / REPULSE_RADIUS) ** 2) * REPULSE_STRENGTH
-          const invDist = 1 / dist
-          cell.vx += cdx * invDist * force
-          cell.vy += cdy * invDist * force
-        }
-
-        cell.vx *= DAMPING
-        cell.vy *= DAMPING
-        cell.x += cell.vx
-        cell.y += cell.vy
-
-        const nox = cell.x - cell.homeX
-        const noy = cell.y - cell.homeY
-
-        // Glitch — sqrt only when inside glitch radius
-        if (dist2 < GLITCH_RADIUS_SQ) {
-          const dist = Math.sqrt(dist2)
-          const t = 1 - dist / GLITCH_RADIUS
-          cell.glitchTimer--
-          if (cell.glitchTimer <= 0) {
-            if (!cell.glitchActive && Math.random() < 0.01 + t * 0.10) {
-              cell.glitchActive = true
-              cell.glitchChar = randGlitch()
-              cell.glitchOffsetX = (Math.random() - 0.5) * 9
-              cell.glitchTimer = Math.floor(4 + Math.random() * 8)
-            } else if (cell.glitchActive && Math.random() < 0.18 + t * 0.12) {
-              cell.glitchActive = false
-              cell.glitchOffsetX = 0
-              cell.glitchTimer = Math.floor(6 + Math.random() * 14)
-            }
-          }
-        } else {
-          cell.glitchActive = false
-          cell.glitchOffsetX = 0
-          cell.glitchTimer = 0
-        }
-
-        const stillMoving = Math.abs(cell.vx) > 0.06 || Math.abs(cell.vy) > 0.06
-                         || Math.abs(nox) > 0.5 || Math.abs(noy) > 0.5
-        if (stillMoving || cell.glitchActive) {
-          displaced.add(cell)
-        } else {
-          // Only snap to home when not in active radius (preserves repulse equilibrium)
-          if (!active) {
-            cell.x = cell.homeX; cell.y = cell.homeY
-            cell.vx = 0; cell.vy = 0
-          }
-          displaced.delete(cell)
-        }
-
-        // Skip redraw if cell is essentially at home with no glitch — static cache handles it
-        if (Math.abs(nox) < 0.5 && Math.abs(noy) < 0.5 && !cell.glitchActive) return
-        if (drawBudget <= 0) return
-        drawBudget--
-
-        const dxH = cell.x - cell.homeX
-        const dyH = cell.y - cell.homeY
-        const dispDist2 = dxH * dxH + dyH * dyH
-        const dispT = dispDist2 >= DISP_MAX_SQ ? 1 : Math.sqrt(dispDist2) / DISP_MAX
-        const baseOp = isDark ? cell.baseOpDark : cell.baseOpLight
-        const op = baseOp + dispT * 0.6
-        const drawChar = cell.glitchActive ? cell.glitchChar : cell.char
-        const drawX = cell.x + (cell.glitchActive ? cell.glitchOffsetX : 0)
-
-        ctx.clearRect(cell.homeX, cell.homeY, CHAR_W + 1, CHAR_H + 1)
-
-        if (cell.glitchActive) {
-          ctx.fillStyle = 'rgba(0,220,255,0.32)'
-          ctx.fillText(drawChar, drawX - 2.5, cell.y)
-          ctx.fillStyle = 'rgba(255,30,80,0.32)'
-          ctx.fillText(drawChar, drawX + 2.5, cell.y)
-        }
-
-        const mainOp = cell.glitchActive ? Math.min(1, op + 0.5) : op
-        ctx.fillStyle = colorPrefix + (~~(mainOp * 1000) / 1000) + ')'
-        ctx.fillText(drawChar, drawX, cell.y)
-      }
-
-      // Grid lookup: only iterate cells whose home is near the mouse
-      if (mouseActive) {
-        const grid = gridRef.current
-        const gCols = gridColsRef.current
-        const gRows = gridRowsRef.current
+      // Só as células cuja casa está perto do cursor
+      if (pointerActive) {
         const gxMin = Math.max(0, Math.floor((mx - ACTIVE_RADIUS) / GRID_CELL))
-        const gxMax = Math.min(gCols - 1, Math.floor((mx + ACTIVE_RADIUS) / GRID_CELL))
+        const gxMax = Math.min(gridCols - 1, Math.floor((mx + ACTIVE_RADIUS) / GRID_CELL))
         const gyMin = Math.max(0, Math.floor((my - ACTIVE_RADIUS) / GRID_CELL))
-        const gyMax = Math.min(gRows - 1, Math.floor((my + ACTIVE_RADIUS) / GRID_CELL))
+        const gyMax = Math.min(gridRows - 1, Math.floor((my + ACTIVE_RADIUS) / GRID_CELL))
         for (let gy = gyMin; gy <= gyMax; gy++) {
           for (let gx = gxMin; gx <= gxMax; gx++) {
-            const bucket = grid[gy * gCols + gx]
-            if (!bucket) continue
-            for (let i = 0; i < bucket.length; i++) processCell(bucket[i])
+            const bucket = grid[gy * gridCols + gx]
+            if (bucket) for (const cell of bucket) updateCell(cell, mx, my, isDark, color)
           }
         }
       }
 
-      // Process displaced cells not already handled by grid lookup
-      displaced.forEach(cell => {
-        if (cell.lastFrame !== frameId) processCell(cell)
-      })
+      // Células ainda voltando para casa que não estavam perto do cursor
+      displaced.forEach((cell) => updateCell(cell, mx, my, isDark, color))
     }
 
-    render()
-
-    const updateMouse = (clientX: number, clientY: number) => {
-      const rect = rectRef.current ?? canvas.getBoundingClientRect()
+    const updatePointer = (clientX: number, clientY: number) => {
       const x = clientX - rect.left
       const y = clientY - rect.top
-      mouseRef.current = (x >= 0 && x <= rect.width && y >= 0 && y <= rect.height)
-        ? { x, y }
-        : { x: -99999, y: -99999 }
+      const inside = x >= 0 && x <= rect.width && y >= 0 && y <= rect.height
+      pointer = inside ? { x, y } : NO_POINTER
     }
 
-    const onMouseMove = (e: MouseEvent) => updateMouse(e.clientX, e.clientY)
+    const onMouseMove = (e: MouseEvent) => updatePointer(e.clientX, e.clientY)
     const onTouchMove = (e: TouchEvent) => {
-      if (e.touches.length > 0) updateMouse(e.touches[0].clientX, e.touches[0].clientY)
+      if (e.touches.length > 0) updatePointer(e.touches[0].clientX, e.touches[0].clientY)
     }
-    const onTouchEnd = () => { mouseRef.current = { x: -99999, y: -99999 } }
-
-    let resizeTimer: ReturnType<typeof setTimeout>
+    const onTouchEnd = () => {
+      pointer = NO_POINTER
+    }
+    const onScroll = () => {
+      rect = canvas.getBoundingClientRect()
+      pointer = NO_POINTER
+    }
     const onResize = () => {
       clearTimeout(resizeTimer)
-      resizeTimer = setTimeout(() => {
-        setup()
-        rectRef.current = canvas.getBoundingClientRect()
-      }, 150)
+      resizeTimer = setTimeout(setup, RESIZE_DEBOUNCE_MS)
     }
 
-    const observer = new IntersectionObserver(
-      ([entry]) => { visibleRef.current = entry.isIntersecting },
-      { threshold: 0 }
-    )
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting
+    })
     observer.observe(canvas)
 
-    const onScroll = () => {
-      rectRef.current = canvas.getBoundingClientRect()
-      mouseRef.current = { x: -99999, y: -99999 }
-    }
+    setup()
+    render()
 
     window.addEventListener('mousemove', onMouseMove)
     window.addEventListener('touchmove', onTouchMove, { passive: true })
@@ -357,7 +386,7 @@ export default function AsciiBackground() {
     window.addEventListener('scroll', onScroll, { passive: true })
 
     return () => {
-      cancelAnimationFrame(rafRef.current)
+      cancelAnimationFrame(rafId)
       clearTimeout(resizeTimer)
       observer.disconnect()
       window.removeEventListener('mousemove', onMouseMove)
@@ -368,10 +397,5 @@ export default function AsciiBackground() {
     }
   }, [])
 
-  return (
-    <canvas
-      ref={canvasRef}
-      className="absolute inset-0 w-full h-full pointer-events-none"
-    />
-  )
+  return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full pointer-events-none" />
 }
