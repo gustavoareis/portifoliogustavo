@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { AlertCircle, Check, Send } from 'lucide-react'
+import SubjectSelect from '@/components/SubjectSelect'
 import { CONTACT_LIMITS, CONTACT_SUBJECTS, type ContactPayload } from '@/lib/contact'
 
 type FormFields = Omit<ContactPayload, 'startedAt'>
@@ -57,10 +58,6 @@ export default function ContactForm() {
     if (value.trim() || name in errors) {
       setErrors((prev) => ({ ...prev, [name]: validateField(name as ValidatedField, value) }))
     }
-  }
-
-  const toggleSubject = (value: string) => {
-    setForm((prev) => ({ ...prev, subject: prev.subject === value ? '' : value }))
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -151,34 +148,6 @@ export default function ContactForm() {
         </label>
       </div>
 
-      <fieldset>
-        <legend className="field-label">
-          Sobre o que você quer conversar? <span className="field-optional">opcional</span>
-        </legend>
-        <div className="flex flex-wrap gap-2">
-          {CONTACT_SUBJECTS.map(({ value, label }) => {
-            const checked = form.subject === value
-            return (
-              <label key={value} className="subject-chip" data-checked={checked || undefined}>
-                <input
-                  type="radio"
-                  name="subject"
-                  value={value}
-                  checked={checked}
-                  onChange={() => toggleSubject(value)}
-                  onClick={() => checked && toggleSubject(value)}
-                  className="sr-only"
-                />
-                <span className="subject-chip-check" aria-hidden="true">
-                  <Check size={12} strokeWidth={2.5} />
-                </span>
-                {label}
-              </label>
-            )
-          })}
-        </div>
-      </fieldset>
-
       <div className="grid sm:grid-cols-2 gap-x-6 gap-y-7">
         <Field label="Nome" htmlFor="contact-name" error={errors.name}>
           <input
@@ -214,6 +183,17 @@ export default function ContactForm() {
           />
         </Field>
       </div>
+
+      <Field label="Assunto" htmlFor="contact-subject" optional>
+        <SubjectSelect
+          id="contact-subject"
+          labelId="contact-subject-label"
+          options={CONTACT_SUBJECTS}
+          value={form.subject}
+          placeholder="Selecione um assunto"
+          onChange={(subject) => setForm((prev) => ({ ...prev, subject }))}
+        />
+      </Field>
 
       <Field
         label="Mensagem"
@@ -285,18 +265,20 @@ export default function ContactForm() {
 interface FieldProps {
   label: string
   htmlFor: string
+  optional?: boolean
   error?: string
   hint?: string
   aside?: React.ReactNode
   children: React.ReactNode
 }
 
-function Field({ label, htmlFor, error, hint, aside, children }: FieldProps) {
+function Field({ label, htmlFor, optional, error, hint, aside, children }: FieldProps) {
   return (
     <div className="field" data-invalid={error ? true : undefined}>
       <div className="flex items-baseline justify-between gap-4">
-        <label htmlFor={htmlFor} className="field-label">
+        <label id={`${htmlFor}-label`} htmlFor={htmlFor} className="field-label">
           {label}
+          {optional && <span className="field-optional">opcional</span>}
         </label>
         {aside}
       </div>
