@@ -28,7 +28,10 @@ export const metadata: Metadata = {
   description: SITE.description,
   keywords: ['desenvolvedor web', 'frontend', 'full stack', 'react', 'next.js', 'portfolio'],
   authors: [{ name: SITE.name }],
-  icons: { icon: '/favicon.svg' },
+  icons: {
+    icon: { url: '/favicon.svg', type: 'image/svg+xml' },
+    apple: '/apple-icon.png',
+  },
   openGraph: {
     type: 'website',
     locale: 'pt_BR',
